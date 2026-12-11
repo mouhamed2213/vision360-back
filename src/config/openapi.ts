@@ -214,6 +214,40 @@ export const openApiSpec = {
         responses: { '200': { description: 'Résultats paginés' } },
       },
     },
+    '/api/v1/cart': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Récupérer le panier courant (invité ou connecté)',
+        responses: { '200': { description: 'Panier courant' } },
+      },
+      delete: {
+        tags: ['Catalogue public'],
+        summary: 'Vider le panier courant',
+        responses: { '200': { description: 'Panier vidé' } },
+      },
+    },
+    '/api/v1/cart/items': {
+      post: {
+        tags: ['Catalogue public'],
+        summary: 'Ajouter une variante au panier avec contrôle de disponibilité',
+        responses: {
+          '200': { description: 'Panier mis à jour' },
+          '409': { description: 'Stock insuffisant' },
+        },
+      },
+    },
+    '/api/v1/cart/items/{id}': {
+      patch: {
+        tags: ['Catalogue public'],
+        summary: 'Modifier la quantité d’une ligne panier',
+        responses: { '200': { description: 'Panier mis à jour' } },
+      },
+      delete: {
+        tags: ['Catalogue public'],
+        summary: 'Retirer une ligne du panier',
+        responses: { '200': { description: 'Panier mis à jour' } },
+      },
+    },
     '/api/v1/sitemap.xml': {
       get: {
         tags: ['Catalogue public'],
