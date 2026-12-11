@@ -38,6 +38,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Apply migrations on empty database
+        run: npm run db:migrate:deploy
+        env:
+          DATABASE_URL: postgresql://vision360:vision360@localhost:5432/vision360_test
+          DIRECT_URL: postgresql://vision360:vision360@localhost:5432/vision360_test
+
+      - name: Run database seed
+        run: npm run db:seed
+        env:
+          DATABASE_URL: postgresql://vision360:vision360@localhost:5432/vision360_test
+          SEED_ADMIN_EMAIL: admin@vision360.sn
+          SEED_ADMIN_PASSWORD: ci-test-password-123
+
       - name: Lint
         run: npm run lint
 
