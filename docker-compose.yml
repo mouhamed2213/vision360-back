@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vision360-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vision360}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vision360}
+      POSTGRES_DB: ${POSTGRES_DB:-vision360}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - vision360_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-vision360} -d ${POSTGRES_DB:-vision360}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  vision360_pgdata:
