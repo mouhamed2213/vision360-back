@@ -331,6 +331,70 @@ export const openApiSpec = {
         responses: { '200': { description: 'Identifiants des commandes expirées' } },
       },
     },
+    '/api/v1/delivery-zones': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Lister les zones de livraison actives et leurs frais en XOF',
+        responses: { '200': { description: 'Zones actives' } },
+      },
+    },
+    '/api/v1/orders': {
+      post: {
+        tags: ['Catalogue public'],
+        summary: 'Créer une commande depuis le panier courant en transaction (snapshots + stock)',
+        responses: {
+          '201': { description: 'Commande créée (et jeton suivi si invité)' },
+          '409': { description: 'Stock insuffisant' },
+        },
+      },
+    },
+    '/api/v1/orders/{reference}': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Consulter une commande (propriétaire connecté ou jeton secret invité)',
+        responses: {
+          '200': { description: 'Détail de la commande' },
+          '403': { description: 'Accès refusé' },
+        },
+      },
+    },
+    '/api/v1/admin/delivery-zones': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister toutes les zones de livraison',
+        responses: { '200': { description: 'Zones' } },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Créer une zone de livraison',
+        responses: { '201': { description: 'Zone créée' } },
+      },
+    },
+    '/api/v1/admin/orders': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister les commandes (paginé, recherche, filtre statut)',
+        responses: { '200': { description: 'Commandes' } },
+      },
+    },
+    '/api/v1/admin/orders/{id}/status': {
+      patch: {
+        tags: ['Administration'],
+        summary:
+          'Changer le statut d’une commande (transitions validées, libération stock sur annulation)',
+        responses: {
+          '200': { description: 'Statut mis à jour' },
+          '409': { description: 'Transition de statut interdite' },
+        },
+      },
+    },
+    '/api/v1/admin/shipments/{orderId}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Mettre à jour l’expédition d’une commande',
+        responses: { '200': { description: 'Expédition mise à jour' } },
+      },
+    },
     '/api/v1/admin/sectors': {
       get: {
         tags: ['Administration'],

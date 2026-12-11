@@ -34,6 +34,13 @@ import { InventoryController } from './modules/inventory/inventory.controller.js
 import { InventoryRepository } from './modules/inventory/inventory.repository.js';
 import { createAdminStockRouter } from './modules/inventory/inventory.routes.js';
 import { InventoryService } from './modules/inventory/inventory.service.js';
+import { OrdersController } from './modules/orders/orders.controller.js';
+import { OrdersRepository } from './modules/orders/orders.repository.js';
+import {
+  createAdminOrdersRouter,
+  createPublicOrdersRouter,
+} from './modules/orders/orders.routes.js';
+import { OrdersService } from './modules/orders/orders.service.js';
 import { ProductsController } from './modules/products/products.controller.js';
 import { ProductsRepository } from './modules/products/products.repository.js';
 import {
@@ -50,6 +57,14 @@ import {
   createPublicSectorsRouter,
 } from './modules/sectors/sectors.routes.js';
 import { SectorsService } from './modules/sectors/sectors.service.js';
+import { ShippingController } from './modules/shipping/shipping.controller.js';
+import { ShippingRepository } from './modules/shipping/shipping.repository.js';
+import {
+  createAdminShipmentsRouter,
+  createAdminZonesRouter,
+  createPublicZonesRouter,
+} from './modules/shipping/shipping.routes.js';
+import { ShippingService } from './modules/shipping/shipping.service.js';
 import { createOptionalAuth, createRequireAuth } from './shared/middlewares/auth.js';
 import { createCsrfOriginMiddleware } from './shared/middlewares/csrf-origin.js';
 import { createErrorHandler } from './shared/middlewares/error-handler.js';
@@ -221,6 +236,28 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   const inventoryService = new InventoryService({ inventoryRepository, auditRepository });
   const inventoryController = new InventoryController(inventoryService);
   app.use('/api/v1/admin/stock', createAdminStockRouter(inventoryController, requireAuth));
+
+  const shippingRepository = new ShippingRepository(options.prisma);
+  const shippingService = new ShippingService({ shippingRepository, auditRepository });
+  const shippingController = new ShippingController(shippingService);
+  app.use('/api/v1/delivery-zones', createPublicZonesRouter(shippingController));
+  app.use('/api/v1/admin/delivery-zones', createAdminZonesRouter(shippingController, requireAuth));
+  app.use('/api/v1/admin/shipments', createAdminShipmentsRouter(shippingController, requireAuth));
+
+  const ordersRepository = new OrdersRepository(options.prisma);
+  const ordersService = new OrdersService({
+    ordersRepository,
+    cartRepository,
+    shippingRepository,
+    inventoryService,
+    auditRepository,
+  });
+  const ordersController = new OrdersController(ordersService);
+  app.use(
+    '/api/v1/orders',
+    createPublicOrdersRouter(ordersController, optionalAuth, options.authRateLimitMax ?? 30),
+  );
+  app.use('/api/v1/admin/orders', createAdminOrdersRouter(ordersController, requireAuth));
   app.get('/sitemap.xml', productsController.sitemapXml);
   app.get('/api/v1/sitemap.xml', productsController.sitemapXml);
   app.get('/robots.txt', productsController.robotsTxt);
