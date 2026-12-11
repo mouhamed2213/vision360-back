@@ -15,6 +15,9 @@ API backend de la plateforme e-commerce **Vision 360** (Sénégal, XOF, françai
 cp .env.example .env
 npm install
 docker compose up -d
+npm run db:generate
+npm run db:migrate:deploy
+npm run db:seed
 npm run dev
 ```
 
@@ -30,3 +33,7 @@ Vérification de santé : `GET http://localhost:3000/health`.
 - `npm run format:check` : vérifie le formatage Prettier
 - `npm run typecheck` : vérifie les types TypeScript
 - `npm test` : exécute la suite de tests Vitest
+- `npm run db:generate` : génère le client Prisma 7 dans `src/generated/prisma`
+- `npm run db:migrate` : crée et applique une migration en développement
+- `npm run db:migrate:deploy` : applique les migrations versionnées
+- `npm run db:seed` : exécute le seed idempotent (secteurs, catégories, zone Dakar, super admin)
