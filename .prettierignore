@@ -1,4 +1,6 @@
 dist
+src/generated
+prisma/migrations
 node_modules
 package-lock.json
 AGENTS.md
