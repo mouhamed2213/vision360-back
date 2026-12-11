@@ -9,6 +9,7 @@ import { openApiSpec } from './config/openapi.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { createEmailService, type EmailService } from './infrastructure/email/email.service.js';
 import { logger as defaultLogger } from './infrastructure/logger/logger.js';
+import { MockPaymentProvider } from './infrastructure/payment/mock-provider.js';
 import {
   createCloudinaryStorageService,
   type StorageService,
@@ -30,6 +31,9 @@ import {
   createPublicCategoriesRouter,
 } from './modules/categories/categories.routes.js';
 import { CategoriesService } from './modules/categories/categories.service.js';
+import { DownloadsRepository } from './modules/downloads/downloads.repository.js';
+import { createDownloadsRouter } from './modules/downloads/downloads.routes.js';
+import { DownloadsService } from './modules/downloads/downloads.service.js';
 import { InventoryController } from './modules/inventory/inventory.controller.js';
 import { InventoryRepository } from './modules/inventory/inventory.repository.js';
 import { createAdminStockRouter } from './modules/inventory/inventory.routes.js';
@@ -41,6 +45,14 @@ import {
   createPublicOrdersRouter,
 } from './modules/orders/orders.routes.js';
 import { OrdersService } from './modules/orders/orders.service.js';
+import { PaymentsController } from './modules/payments/payments.controller.js';
+import { PaymentsRepository } from './modules/payments/payments.repository.js';
+import {
+  createAdminPaymentsRouter,
+  createPaymentWebhooksRouter,
+  createPublicPaymentsRouter,
+} from './modules/payments/payments.routes.js';
+import { PaymentsService } from './modules/payments/payments.service.js';
 import { ProductsController } from './modules/products/products.controller.js';
 import { ProductsRepository } from './modules/products/products.repository.js';
 import {
@@ -84,6 +96,8 @@ export interface CreateAppOptions {
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   authRateLimitMax?: number;
+  paymentMode?: 'mock' | 'live';
+  paymentWebhookSecret?: string;
 }
 
 const healthQuerySchema = z
@@ -116,6 +130,34 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     options.jwtSecret ??
     process.env.JWT_ACCESS_SECRET ??
     'dev-only-jwt-secret-change-me-in-production-32chars';
+  const paymentMode =
+    options.paymentMode ?? (process.env.PAYMENT_MODE === 'live' ? 'live' : 'mock');
+  const paymentWebhookSecret =
+    options.paymentWebhookSecret ??
+    process.env.PAYMENT_WEBHOOK_SECRET ??
+    'dev-only-webhook-secret-change-me';
+
+  const auditRepository = new AuditRepository(options.prisma);
+  const inventoryRepository = new InventoryRepository(options.prisma);
+  const inventoryService = new InventoryService({ inventoryRepository, auditRepository });
+  const downloadsRepository = new DownloadsRepository(options.prisma);
+  const downloadsService = new DownloadsService(downloadsRepository);
+  const paymentsRepository = new PaymentsRepository(options.prisma);
+  const waveProvider = new MockPaymentProvider('WAVE', paymentWebhookSecret);
+  const orangeMoneyProvider = new MockPaymentProvider('ORANGE_MONEY', paymentWebhookSecret);
+  const paymentsService = new PaymentsService({
+    paymentsRepository,
+    inventoryService,
+    downloadsService,
+    auditRepository,
+    providers: {
+      WAVE: waveProvider,
+      ORANGE_MONEY: orangeMoneyProvider,
+    },
+    paymentMode,
+    frontOrigin,
+  });
+  const paymentsController = new PaymentsController(paymentsService);
 
   app.disable('x-powered-by');
   app.set('query parser', 'extended');
@@ -126,10 +168,14 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
       credentials: true,
     }),
   );
+  app.use(createRequestIdMiddleware(appLogger));
+
+  // Webhooks paiements montés AVANT express.json() pour conserver le corps brut (HMAC).
+  app.use('/api/v1/webhooks/payments', createPaymentWebhooksRouter(paymentsController));
+
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(createCsrfOriginMiddleware(frontOrigin));
-  app.use(createRequestIdMiddleware(appLogger));
   app.use(
     createRateLimiter({
       windowMs: options.rateLimitWindowMs ?? 15 * 60 * 1000,
@@ -147,7 +193,6 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   app.get('/api/v1/health', healthValidator, healthHandler);
 
   const authRepository = new AuthRepository(options.prisma);
-  const auditRepository = new AuditRepository(options.prisma);
   const emailService =
     options.emailService ??
     createEmailService({
@@ -232,8 +277,6 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   app.use('/api/v1/admin/products', createAdminProductsRouter(productsController, requireAuth));
   app.use('/api/v1/admin/variants', createAdminVariantsRouter(productsController, requireAuth));
 
-  const inventoryRepository = new InventoryRepository(options.prisma);
-  const inventoryService = new InventoryService({ inventoryRepository, auditRepository });
   const inventoryController = new InventoryController(inventoryService);
   app.use('/api/v1/admin/stock', createAdminStockRouter(inventoryController, requireAuth));
 
@@ -251,6 +294,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     shippingRepository,
     inventoryService,
     auditRepository,
+    isPaymentMethodEnabled: (method) => paymentsService.isMethodEnabled(method),
   });
   const ordersController = new OrdersController(ordersService);
   app.use(
@@ -258,6 +302,9 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     createPublicOrdersRouter(ordersController, optionalAuth, options.authRateLimitMax ?? 30),
   );
   app.use('/api/v1/admin/orders', createAdminOrdersRouter(ordersController, requireAuth));
+  app.use('/api/v1/payments', createPublicPaymentsRouter(paymentsController, optionalAuth));
+  app.use('/api/v1/admin/payments', createAdminPaymentsRouter(paymentsController, requireAuth));
+  app.use('/api/v1/downloads', createDownloadsRouter(downloadsService));
   app.get('/sitemap.xml', productsController.sitemapXml);
   app.get('/api/v1/sitemap.xml', productsController.sitemapXml);
   app.get('/robots.txt', productsController.robotsTxt);

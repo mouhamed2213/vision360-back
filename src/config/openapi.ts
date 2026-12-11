@@ -395,6 +395,77 @@ export const openApiSpec = {
         responses: { '200': { description: 'Expédition mise à jour' } },
       },
     },
+    '/api/v1/payments/methods': {
+      get: {
+        tags: ['Catalogue public'],
+        summary:
+          'Lister les moyens de paiement activés (Wave, Orange Money, COD) et le mode (mock/live)',
+        responses: { '200': { description: 'Configuration des moyens de paiement' } },
+      },
+    },
+    '/api/v1/payments/{orderId}/initiate': {
+      post: {
+        tags: ['Catalogue public'],
+        summary: 'Initier un paiement pour une commande (simulés Wave/Orange Money ou COD)',
+        responses: {
+          '201': { description: 'Paiement initié' },
+          '409': { description: 'Moyen de paiement désactivé ou commande expirée' },
+        },
+      },
+    },
+    '/api/v1/payments/{id}/status': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Consulter le statut d’un paiement',
+        responses: { '200': { description: 'Statut du paiement' } },
+      },
+    },
+    '/api/v1/webhooks/payments/{method}': {
+      post: {
+        tags: ['Système'],
+        summary: 'Réceptionner un webhook signé (HMAC) de paiement simulé avec idempotence',
+        responses: {
+          '200': { description: 'Webhook traité ou doublon ignoré' },
+          '401': { description: 'Signature invalide' },
+        },
+      },
+    },
+    '/api/v1/downloads/{token}': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Consommer un jeton de téléchargement numérique (TTL + compteur décrémenté)',
+        responses: {
+          '200': { description: 'Lien de téléchargement signé et compteur restant' },
+          '410': { description: 'Jeton expiré ou quota atteint' },
+        },
+      },
+    },
+    '/api/v1/admin/payments': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister les paiements (paginé, filtrable par statut et méthode)',
+        responses: { '200': { description: 'Liste des paiements' } },
+      },
+    },
+    '/api/v1/admin/payments/settings': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Consulter les réglages d’activation des moyens de paiement',
+        responses: { '200': { description: 'Réglages actuels' } },
+      },
+      patch: {
+        tags: ['Administration'],
+        summary: 'Activer ou désactiver Wave, Orange Money ou le paiement à la livraison',
+        responses: { '200': { description: 'Réglages mis à jour' } },
+      },
+    },
+    '/api/v1/admin/payments/{id}/collect-cod': {
+      post: {
+        tags: ['Administration'],
+        summary: 'Marquer un paiement à la livraison comme encaissé et valider la sortie de stock',
+        responses: { '200': { description: 'Paiement COD encaissé' } },
+      },
+    },
     '/api/v1/admin/sectors': {
       get: {
         tags: ['Administration'],
