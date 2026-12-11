@@ -259,6 +259,44 @@ export const openApiSpec = {
         responses: { '201': { description: 'Image ajoutée' } },
       },
     },
+    '/api/v1/admin/stock': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister les niveaux de stock par variante physique',
+        responses: { '200': { description: 'Liste paginée des stocks' } },
+      },
+    },
+    '/api/v1/admin/stock/movements': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Journal des mouvements de stock',
+        responses: { '200': { description: 'Mouvements paginés' } },
+      },
+    },
+    '/api/v1/admin/stock/receipt': {
+      post: {
+        tags: ['Administration'],
+        summary: 'Enregistrer une réception de stock (+qty)',
+        responses: { '200': { description: 'Stock mis à jour' } },
+      },
+    },
+    '/api/v1/admin/stock/adjustment': {
+      post: {
+        tags: ['Administration'],
+        summary: 'Enregistrer un ajustement de stock (+/- delta avec motif)',
+        responses: {
+          '200': { description: 'Stock ajusté' },
+          '409': { description: 'Stock inférieur au réservé' },
+        },
+      },
+    },
+    '/api/v1/admin/stock/expire': {
+      post: {
+        tags: ['Administration'],
+        summary: 'Expirer les réservations des commandes PENDING_PAYMENT dépassées',
+        responses: { '200': { description: 'Identifiants des commandes expirées' } },
+      },
+    },
     '/api/v1/admin/sectors': {
       get: {
         tags: ['Administration'],
