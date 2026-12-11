@@ -461,3 +461,13 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([createdAt])
 }
+
+// ---------- Configuration paiements ----------
+
+model PaymentSettings {
+  id                    String   @id @default("default")
+  waveEnabled           Boolean  @default(true)
+  orangeMoneyEnabled    Boolean  @default(true)
+  cashOnDeliveryEnabled Boolean  @default(true)
+  updatedAt             DateTime @updatedAt
+}

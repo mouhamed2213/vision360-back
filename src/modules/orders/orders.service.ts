@@ -42,6 +42,9 @@ export interface OrdersServiceDeps {
   shippingRepository: ShippingRepository;
   inventoryService: InventoryService;
   auditRepository: AuditRepository;
+  isPaymentMethodEnabled?: (
+    method: 'WAVE' | 'ORANGE_MONEY' | 'CASH_ON_DELIVERY',
+  ) => Promise<boolean>;
 }
 
 export class OrdersService {
@@ -50,6 +53,8 @@ export class OrdersService {
   private readonly shippingRepo: ShippingRepository;
   private readonly inventoryService: InventoryService;
   private readonly auditRepo: AuditRepository;
+  private readonly isPaymentMethodEnabled:
+    ((method: 'WAVE' | 'ORANGE_MONEY' | 'CASH_ON_DELIVERY') => Promise<boolean>) | undefined;
 
   constructor(deps: OrdersServiceDeps) {
     this.ordersRepo = deps.ordersRepository;
@@ -57,9 +62,19 @@ export class OrdersService {
     this.shippingRepo = deps.shippingRepository;
     this.inventoryService = deps.inventoryService;
     this.auditRepo = deps.auditRepository;
+    this.isPaymentMethodEnabled = deps.isPaymentMethodEnabled;
   }
 
   async createOrder(owner: CartOwner, input: CreateOrderInput) {
+    if (this.isPaymentMethodEnabled) {
+      const enabled = await this.isPaymentMethodEnabled(input.paymentMethod);
+      if (!enabled) {
+        throw AppError.conflict(
+          'PAYMENT_METHOD_DISABLED',
+          'Ce moyen de paiement est actuellement désactivé.',
+        );
+      }
+    }
     const cart = owner.userId
       ? await this.cartRepo.findByUserId(owner.userId)
       : owner.guestToken
