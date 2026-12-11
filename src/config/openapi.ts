@@ -15,6 +15,8 @@ export const openApiSpec = {
   tags: [
     { name: 'Système', description: 'Santé et disponibilité du service' },
     { name: 'Authentification', description: 'Inscription, connexion, sessions et mots de passe' },
+    { name: 'Catalogue public', description: 'Secteurs et catégories actifs' },
+    { name: 'Administration', description: 'Gestion des secteurs, catégories et attributs' },
   ],
   paths: {
     '/health': {
@@ -161,6 +163,109 @@ export const openApiSpec = {
           '200': { description: 'Utilisateur authentifié' },
           '401': { description: 'Authentification requise' },
         },
+      },
+    },
+    '/api/v1/sectors': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Lister les secteurs actifs et leurs catégories actives',
+        responses: { '200': { description: 'Liste des secteurs actifs' } },
+      },
+    },
+    '/api/v1/sectors/{slug}': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Détail d’un secteur actif par slug',
+        responses: {
+          '200': { description: 'Secteur actif' },
+          '404': { description: 'Secteur introuvable ou inactif' },
+        },
+      },
+    },
+    '/api/v1/categories': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Arbre des catégories actives (filtrable par query ?sector=)',
+        responses: { '200': { description: 'Arbre des catégories actives' } },
+      },
+    },
+    '/api/v1/admin/sectors': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister tous les secteurs (actifs et inactifs)',
+        responses: { '200': { description: 'Liste complète' }, '403': { description: 'Refusé' } },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Créer un secteur',
+        responses: { '201': { description: 'Secteur créé' }, '409': { description: 'Doublon' } },
+      },
+    },
+    '/api/v1/admin/sectors/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Modifier ou désactiver un secteur',
+        responses: { '200': { description: 'Secteur mis à jour' } },
+      },
+      delete: {
+        tags: ['Administration'],
+        summary: 'Supprimer un secteur vide (refusé 409 si catégories ou commandes liées)',
+        responses: {
+          '204': { description: 'Supprimé' },
+          '409': { description: 'Dépendances existantes' },
+        },
+      },
+    },
+    '/api/v1/admin/categories': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister toutes les catégories',
+        responses: { '200': { description: 'Liste complète' } },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Créer une catégorie',
+        responses: { '201': { description: 'Catégorie créée' } },
+      },
+    },
+    '/api/v1/admin/categories/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Modifier ou désactiver une catégorie',
+        responses: { '200': { description: 'Catégorie mise à jour' } },
+      },
+      delete: {
+        tags: ['Administration'],
+        summary:
+          'Supprimer une catégorie vide (refusé 409 si sous-catégories, produits ou commandes)',
+        responses: {
+          '204': { description: 'Supprimée' },
+          '409': { description: 'Dépendances existantes' },
+        },
+      },
+    },
+    '/api/v1/admin/attribute-definitions': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister les définitions d’attributs par catégorie',
+        responses: { '200': { description: 'Liste des attributs' } },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Créer une définition d’attribut (TEXT, NUMBER, ENUM, BOOLEAN)',
+        responses: { '201': { description: 'Attribut créé' } },
+      },
+    },
+    '/api/v1/admin/attribute-definitions/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Modifier une définition d’attribut',
+        responses: { '200': { description: 'Attribut mis à jour' } },
+      },
+      delete: {
+        tags: ['Administration'],
+        summary: 'Supprimer une définition d’attribut',
+        responses: { '204': { description: 'Supprimé' } },
       },
     },
   },

@@ -14,6 +14,21 @@ import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthRepository } from './modules/auth/auth.repository.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { CategoriesController } from './modules/categories/categories.controller.js';
+import { CategoriesRepository } from './modules/categories/categories.repository.js';
+import {
+  createAdminAttributesRouter,
+  createAdminCategoriesRouter,
+  createPublicCategoriesRouter,
+} from './modules/categories/categories.routes.js';
+import { CategoriesService } from './modules/categories/categories.service.js';
+import { SectorsController } from './modules/sectors/sectors.controller.js';
+import { SectorsRepository } from './modules/sectors/sectors.repository.js';
+import {
+  createAdminSectorsRouter,
+  createPublicSectorsRouter,
+} from './modules/sectors/sectors.routes.js';
+import { SectorsService } from './modules/sectors/sectors.service.js';
 import { createRequireAuth } from './shared/middlewares/auth.js';
 import { createCsrfOriginMiddleware } from './shared/middlewares/csrf-origin.js';
 import { createErrorHandler } from './shared/middlewares/error-handler.js';
@@ -121,6 +136,26 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
         ? { authRateLimitMax: options.authRateLimitMax }
         : {}),
     }),
+  );
+
+  const sectorsRepository = new SectorsRepository(options.prisma);
+  const sectorsService = new SectorsService({ sectorsRepository, auditRepository });
+  const sectorsController = new SectorsController(sectorsService);
+
+  const categoriesRepository = new CategoriesRepository(options.prisma);
+  const categoriesService = new CategoriesService({ categoriesRepository, auditRepository });
+  const categoriesController = new CategoriesController(categoriesService);
+
+  app.use('/api/v1/sectors', createPublicSectorsRouter(sectorsController));
+  app.use('/api/v1/categories', createPublicCategoriesRouter(categoriesController));
+  app.use('/api/v1/admin/sectors', createAdminSectorsRouter(sectorsController, requireAuth));
+  app.use(
+    '/api/v1/admin/categories',
+    createAdminCategoriesRouter(categoriesController, requireAuth),
+  );
+  app.use(
+    '/api/v1/admin/attribute-definitions',
+    createAdminAttributesRouter(categoriesController, requireAuth),
   );
 
   app.use(notFoundMiddleware);
