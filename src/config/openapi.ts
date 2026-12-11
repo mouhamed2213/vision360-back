@@ -466,6 +466,68 @@ export const openApiSpec = {
         responses: { '200': { description: 'Paiement COD encaissé' } },
       },
     },
+    '/api/v1/me': {
+      get: {
+        tags: ['Authentification'],
+        summary: 'Consulter le profil du client connecté',
+        responses: { '200': { description: 'Profil utilisateur' } },
+      },
+      patch: {
+        tags: ['Authentification'],
+        summary: 'Modifier le profil du client connecté',
+        responses: { '200': { description: 'Profil mis à jour' } },
+      },
+      delete: {
+        tags: ['Authentification'],
+        summary: 'Supprimer/anonymiser le compte sans détruire les commandes historiques',
+        responses: { '204': { description: 'Compte supprimé' } },
+      },
+    },
+    '/api/v1/me/addresses': {
+      get: {
+        tags: ['Authentification'],
+        summary: 'Lister les adresses du client connecté',
+        responses: { '200': { description: 'Adresses du client' } },
+      },
+      post: {
+        tags: ['Authentification'],
+        summary: 'Ajouter une adresse de livraison',
+        responses: { '201': { description: 'Adresse créée' } },
+      },
+    },
+    '/api/v1/me/addresses/{id}': {
+      patch: {
+        tags: ['Authentification'],
+        summary: 'Modifier une adresse appartenant au client connecté',
+        responses: { '200': { description: 'Adresse mise à jour' } },
+      },
+      delete: {
+        tags: ['Authentification'],
+        summary: 'Supprimer une adresse appartenant au client connecté',
+        responses: { '204': { description: 'Adresse supprimée' } },
+      },
+    },
+    '/api/v1/me/orders': {
+      get: {
+        tags: ['Authentification'],
+        summary: 'Historique paginé des commandes du client connecté',
+        responses: { '200': { description: 'Commandes du client' } },
+      },
+    },
+    '/api/v1/me/orders/{reference}': {
+      get: {
+        tags: ['Authentification'],
+        summary: 'Détail d’une commande du client connecté (dont téléchargements numériques)',
+        responses: { '200': { description: 'Détail de la commande' } },
+      },
+    },
+    '/api/v1/me/orders/{reference}/downloads/{orderItemId}': {
+      post: {
+        tags: ['Authentification'],
+        summary: 'Télécharger un article numérique depuis l’espace client (décrément atomique)',
+        responses: { '200': { description: 'Lien signé temporaire et compteur restant' } },
+      },
+    },
     '/api/v1/admin/sectors': {
       get: {
         tags: ['Administration'],
