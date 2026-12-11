@@ -189,6 +189,76 @@ export const openApiSpec = {
         responses: { '200': { description: 'Arbre des catégories actives' } },
       },
     },
+    '/api/v1/products': {
+      get: {
+        tags: ['Catalogue public'],
+        summary:
+          'Lister les produits actifs (recherche plein texte, filtres JSONB, tri, pagination)',
+        responses: { '200': { description: 'Liste paginée des produits actifs' } },
+      },
+    },
+    '/api/v1/products/{slug}': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Fiche produit complète (variantes, stock, images, produits similaires)',
+        responses: {
+          '200': { description: 'Fiche produit' },
+          '404': { description: 'Produit introuvable ou inactif' },
+        },
+      },
+    },
+    '/api/v1/search': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Recherche plein texte française dans le catalogue',
+        responses: { '200': { description: 'Résultats paginés' } },
+      },
+    },
+    '/api/v1/sitemap.xml': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Sitemap XML dynamique des secteurs et produits actifs',
+        responses: { '200': { description: 'XML sitemap' } },
+      },
+    },
+    '/api/v1/robots.txt': {
+      get: {
+        tags: ['Catalogue public'],
+        summary: 'Directives robots.txt',
+        responses: { '200': { description: 'Texte robots.txt' } },
+      },
+    },
+    '/api/v1/admin/products': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister tous les produits (paginé)',
+        responses: { '200': { description: 'Liste admin paginée' } },
+      },
+      post: {
+        tags: ['Administration'],
+        summary: 'Créer un produit physique ou numérique avec variantes et attributs validés',
+        responses: { '201': { description: 'Produit créé' } },
+      },
+    },
+    '/api/v1/admin/products/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Modifier un produit (revalidation des attributs dynamiques)',
+        responses: { '200': { description: 'Produit mis à jour' } },
+      },
+      delete: {
+        tags: ['Administration'],
+        summary: 'Supprimer un produit non commandé (409 si déjà commandé)',
+        responses: { '204': { description: 'Produit supprimé' } },
+      },
+    },
+    '/api/v1/admin/products/{id}/images': {
+      post: {
+        tags: ['Administration'],
+        summary: 'Uploader une image produit vers Cloudinary (MIME + taille contrôlés)',
+        responses: { '201': { description: 'Image ajoutée' } },
+      },
+    },
     '/api/v1/admin/sectors': {
       get: {
         tags: ['Administration'],
