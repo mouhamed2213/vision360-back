@@ -26,6 +26,10 @@ import {
   createPublicCategoriesRouter,
 } from './modules/categories/categories.routes.js';
 import { CategoriesService } from './modules/categories/categories.service.js';
+import { InventoryController } from './modules/inventory/inventory.controller.js';
+import { InventoryRepository } from './modules/inventory/inventory.repository.js';
+import { createAdminStockRouter } from './modules/inventory/inventory.routes.js';
+import { InventoryService } from './modules/inventory/inventory.service.js';
 import { ProductsController } from './modules/products/products.controller.js';
 import { ProductsRepository } from './modules/products/products.repository.js';
 import {
@@ -202,6 +206,11 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   );
   app.use('/api/v1/admin/products', createAdminProductsRouter(productsController, requireAuth));
   app.use('/api/v1/admin/variants', createAdminVariantsRouter(productsController, requireAuth));
+
+  const inventoryRepository = new InventoryRepository(options.prisma);
+  const inventoryService = new InventoryService({ inventoryRepository, auditRepository });
+  const inventoryController = new InventoryController(inventoryService);
+  app.use('/api/v1/admin/stock', createAdminStockRouter(inventoryController, requireAuth));
   app.get('/sitemap.xml', productsController.sitemapXml);
   app.get('/api/v1/sitemap.xml', productsController.sitemapXml);
   app.get('/robots.txt', productsController.robotsTxt);
