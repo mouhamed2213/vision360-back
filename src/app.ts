@@ -18,6 +18,10 @@ import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthRepository } from './modules/auth/auth.repository.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { CartController } from './modules/cart/cart.controller.js';
+import { CartRepository } from './modules/cart/cart.repository.js';
+import { createCartRouter } from './modules/cart/cart.routes.js';
+import { CartService } from './modules/cart/cart.service.js';
 import { CategoriesController } from './modules/categories/categories.controller.js';
 import { CategoriesRepository } from './modules/categories/categories.repository.js';
 import {
@@ -46,7 +50,7 @@ import {
   createPublicSectorsRouter,
 } from './modules/sectors/sectors.routes.js';
 import { SectorsService } from './modules/sectors/sectors.service.js';
-import { createRequireAuth } from './shared/middlewares/auth.js';
+import { createOptionalAuth, createRequireAuth } from './shared/middlewares/auth.js';
 import { createCsrfOriginMiddleware } from './shared/middlewares/csrf-origin.js';
 import { createErrorHandler } from './shared/middlewares/error-handler.js';
 import { notFoundMiddleware } from './shared/middlewares/not-found.js';
@@ -143,8 +147,13 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     emailService,
     jwtSecret,
   });
-  const authController = new AuthController(authService, cookieDomain);
+  const cartRepository = new CartRepository(options.prisma);
+  const cartService = new CartService(cartRepository);
+  const cartController = new CartController(cartService, cookieDomain);
+
+  const authController = new AuthController(authService, cookieDomain, cartService);
   const requireAuth = createRequireAuth(jwtSecret);
+  const optionalAuth = createOptionalAuth(jwtSecret);
 
   app.use(
     '/api/v1/auth',
@@ -156,6 +165,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
         : {}),
     }),
   );
+  app.use('/api/v1/cart', createCartRouter(cartController, optionalAuth));
 
   const sectorsRepository = new SectorsRepository(options.prisma);
   const sectorsService = new SectorsService({ sectorsRepository, auditRepository });

@@ -1,10 +1,12 @@
 import type { CookieOptions, Request, Response } from 'express';
 import {
   ACCESS_COOKIE_NAME,
+  GUEST_CART_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   type AuthContext,
 } from '../../shared/middlewares/auth.js';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_DAYS } from '../../shared/utils/crypto.js';
+import type { CartService } from '../cart/cart.service.js';
 import type { AuthService } from './auth.service.js';
 import type {
   ForgotPasswordInput,
@@ -21,10 +23,12 @@ const ACCESS_COOKIE_MAX_AGE_MS = ACCESS_TOKEN_TTL_SECONDS * 1000;
 export class AuthController {
   private readonly authService: AuthService;
   private readonly cookieDomain: string | undefined;
+  private readonly cartService: CartService | undefined;
 
-  constructor(authService: AuthService, cookieDomain?: string) {
+  constructor(authService: AuthService, cookieDomain?: string, cartService?: CartService) {
     this.authService = authService;
     this.cookieDomain = cookieDomain && cookieDomain !== 'localhost' ? cookieDomain : undefined;
+    this.cartService = cartService;
   }
 
   private buildCookieOptions(maxAge?: number): CookieOptions {
@@ -62,6 +66,18 @@ export class AuthController {
   login = async (req: Request, res: Response): Promise<void> => {
     const body = req.body as LoginInput;
     const session = await this.authService.login(body);
+
+    const cookies = req.cookies as Record<string, unknown> | undefined;
+    const guestToken =
+      typeof cookies?.[GUEST_CART_COOKIE_NAME] === 'string'
+        ? cookies[GUEST_CART_COOKIE_NAME]
+        : undefined;
+
+    if (guestToken && this.cartService) {
+      await this.cartService.mergeGuestCartIntoUser(guestToken, session.user.id);
+      res.clearCookie(GUEST_CART_COOKIE_NAME, this.buildCookieOptions());
+    }
+
     this.setSessionCookies(res, session.accessToken, session.refreshToken);
     res.status(200).json({ user: session.user });
   };
