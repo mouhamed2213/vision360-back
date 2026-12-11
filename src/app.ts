@@ -9,6 +9,10 @@ import { openApiSpec } from './config/openapi.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { createEmailService, type EmailService } from './infrastructure/email/email.service.js';
 import { logger as defaultLogger } from './infrastructure/logger/logger.js';
+import {
+  createCloudinaryStorageService,
+  type StorageService,
+} from './infrastructure/storage/cloudinary.service.js';
 import { AuditRepository } from './modules/audit/audit.repository.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthRepository } from './modules/auth/auth.repository.js';
@@ -22,6 +26,15 @@ import {
   createPublicCategoriesRouter,
 } from './modules/categories/categories.routes.js';
 import { CategoriesService } from './modules/categories/categories.service.js';
+import { ProductsController } from './modules/products/products.controller.js';
+import { ProductsRepository } from './modules/products/products.repository.js';
+import {
+  createAdminProductsRouter,
+  createAdminVariantsRouter,
+  createPublicProductsRouter,
+} from './modules/products/products.routes.js';
+import { ProductsService } from './modules/products/products.service.js';
+import { publicProductsQuerySchema } from './modules/products/products.validators.js';
 import { SectorsController } from './modules/sectors/sectors.controller.js';
 import { SectorsRepository } from './modules/sectors/sectors.repository.js';
 import {
@@ -44,6 +57,7 @@ export interface CreateAppOptions {
   logger?: Logger;
   prisma?: PrismaClient;
   emailService?: EmailService;
+  storageService?: StorageService;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   authRateLimitMax?: number;
@@ -81,6 +95,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     'dev-only-jwt-secret-change-me-in-production-32chars';
 
   app.disable('x-powered-by');
+  app.set('query parser', 'extended');
   app.use(helmet());
   app.use(
     cors({
@@ -157,6 +172,40 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     '/api/v1/admin/attribute-definitions',
     createAdminAttributesRouter(categoriesController, requireAuth),
   );
+
+  const storageService =
+    options.storageService ??
+    createCloudinaryStorageService({
+      ...(process.env.CLOUDINARY_CLOUD_NAME
+        ? { cloudName: process.env.CLOUDINARY_CLOUD_NAME }
+        : {}),
+      ...(process.env.CLOUDINARY_API_KEY ? { apiKey: process.env.CLOUDINARY_API_KEY } : {}),
+      ...(process.env.CLOUDINARY_API_SECRET
+        ? { apiSecret: process.env.CLOUDINARY_API_SECRET }
+        : {}),
+      logger: appLogger,
+    });
+  const productsRepository = new ProductsRepository(options.prisma);
+  const productsService = new ProductsService({
+    productsRepository,
+    auditRepository,
+    storageService,
+    frontOrigin,
+  });
+  const productsController = new ProductsController(productsService);
+
+  app.use('/api/v1/products', createPublicProductsRouter(productsController));
+  app.get(
+    '/api/v1/search',
+    validate({ query: publicProductsQuerySchema }),
+    productsController.listPublic,
+  );
+  app.use('/api/v1/admin/products', createAdminProductsRouter(productsController, requireAuth));
+  app.use('/api/v1/admin/variants', createAdminVariantsRouter(productsController, requireAuth));
+  app.get('/sitemap.xml', productsController.sitemapXml);
+  app.get('/api/v1/sitemap.xml', productsController.sitemapXml);
+  app.get('/robots.txt', productsController.robotsTxt);
+  app.get('/api/v1/robots.txt', productsController.robotsTxt);
 
   app.use(notFoundMiddleware);
   app.use(createErrorHandler(appLogger));
