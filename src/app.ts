@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 import helmet from 'helmet';
@@ -5,7 +6,16 @@ import type { Logger } from 'pino';
 import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
 import { openApiSpec } from './config/openapi.js';
+import type { PrismaClient } from './generated/prisma/client.js';
+import { createEmailService, type EmailService } from './infrastructure/email/email.service.js';
 import { logger as defaultLogger } from './infrastructure/logger/logger.js';
+import { AuditRepository } from './modules/audit/audit.repository.js';
+import { AuthController } from './modules/auth/auth.controller.js';
+import { AuthRepository } from './modules/auth/auth.repository.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { createRequireAuth } from './shared/middlewares/auth.js';
+import { createCsrfOriginMiddleware } from './shared/middlewares/csrf-origin.js';
 import { createErrorHandler } from './shared/middlewares/error-handler.js';
 import { notFoundMiddleware } from './shared/middlewares/not-found.js';
 import { createRateLimiter } from './shared/middlewares/rate-limiter.js';
@@ -14,9 +24,14 @@ import { validate } from './shared/middlewares/validate.js';
 
 export interface CreateAppOptions {
   frontOrigin?: string;
+  cookieDomain?: string;
+  jwtSecret?: string;
   logger?: Logger;
+  prisma?: PrismaClient;
+  emailService?: EmailService;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
+  authRateLimitMax?: number;
 }
 
 const healthQuerySchema = z
@@ -44,6 +59,11 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   const app = express();
   const appLogger = options.logger ?? defaultLogger;
   const frontOrigin = options.frontOrigin ?? process.env.FRONT_ORIGIN ?? 'http://localhost:5173';
+  const cookieDomain = options.cookieDomain ?? process.env.COOKIE_DOMAIN ?? 'localhost';
+  const jwtSecret =
+    options.jwtSecret ??
+    process.env.JWT_ACCESS_SECRET ??
+    'dev-only-jwt-secret-change-me-in-production-32chars';
 
   app.disable('x-powered-by');
   app.use(helmet());
@@ -53,7 +73,9 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
       credentials: true,
     }),
   );
+  app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
+  app.use(createCsrfOriginMiddleware(frontOrigin));
   app.use(createRequestIdMiddleware(appLogger));
   app.use(
     createRateLimiter({
@@ -70,6 +92,36 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   const healthValidator = validate({ query: healthQuerySchema });
   app.get('/health', healthValidator, healthHandler);
   app.get('/api/v1/health', healthValidator, healthHandler);
+
+  const authRepository = new AuthRepository(options.prisma);
+  const auditRepository = new AuditRepository(options.prisma);
+  const emailService =
+    options.emailService ??
+    createEmailService({
+      ...(process.env.RESEND_API_KEY ? { resendApiKey: process.env.RESEND_API_KEY } : {}),
+      mailFrom: process.env.MAIL_FROM ?? 'no-reply@vision360.sn',
+      frontOrigin,
+      logger: appLogger,
+    });
+  const authService = new AuthService({
+    authRepository,
+    auditRepository,
+    emailService,
+    jwtSecret,
+  });
+  const authController = new AuthController(authService, cookieDomain);
+  const requireAuth = createRequireAuth(jwtSecret);
+
+  app.use(
+    '/api/v1/auth',
+    createAuthRouter({
+      controller: authController,
+      requireAuth,
+      ...(options.authRateLimitMax !== undefined
+        ? { authRateLimitMax: options.authRateLimitMax }
+        : {}),
+    }),
+  );
 
   app.use(notFoundMiddleware);
   app.use(createErrorHandler(appLogger));
