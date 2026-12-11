@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { disconnectPrisma } from './infrastructure/database/prisma.js';
+import { createEmailService } from './infrastructure/email/email.service.js';
 import { createLogger, resolveLogLevel } from './infrastructure/logger/logger.js';
 
 const env = loadEnv();
@@ -13,9 +14,19 @@ if (env.PAYMENT_MODE === 'mock') {
   );
 }
 
-const app = createApp({
+const emailService = createEmailService({
+  ...(env.RESEND_API_KEY ? { resendApiKey: env.RESEND_API_KEY } : {}),
+  mailFrom: env.MAIL_FROM,
   frontOrigin: env.FRONT_ORIGIN,
   logger: appLogger,
+});
+
+const app = createApp({
+  frontOrigin: env.FRONT_ORIGIN,
+  cookieDomain: env.COOKIE_DOMAIN,
+  jwtSecret: env.JWT_ACCESS_SECRET,
+  logger: appLogger,
+  emailService,
 });
 
 const server = app.listen(env.PORT, () => {
