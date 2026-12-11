@@ -14,6 +14,10 @@ import {
   createCloudinaryStorageService,
   type StorageService,
 } from './infrastructure/storage/cloudinary.service.js';
+import { AccountController } from './modules/account/account.controller.js';
+import { AccountRepository } from './modules/account/account.repository.js';
+import { createAccountRouter } from './modules/account/account.routes.js';
+import { AccountService } from './modules/account/account.service.js';
 import { AuditRepository } from './modules/audit/audit.repository.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthRepository } from './modules/auth/auth.repository.js';
@@ -305,6 +309,11 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   app.use('/api/v1/payments', createPublicPaymentsRouter(paymentsController, optionalAuth));
   app.use('/api/v1/admin/payments', createAdminPaymentsRouter(paymentsController, requireAuth));
   app.use('/api/v1/downloads', createDownloadsRouter(downloadsService));
+
+  const accountRepository = new AccountRepository(options.prisma);
+  const accountService = new AccountService({ accountRepository, auditRepository });
+  const accountController = new AccountController(accountService, cookieDomain);
+  app.use('/api/v1/me', createAccountRouter(accountController, requireAuth));
   app.get('/sitemap.xml', productsController.sitemapXml);
   app.get('/api/v1/sitemap.xml', productsController.sitemapXml);
   app.get('/robots.txt', productsController.robotsTxt);
