@@ -22,7 +22,9 @@ npm run dev
 ```
 
 L'API démarre par défaut sur `http://localhost:3000`.
-Vérification de santé : `GET http://localhost:3000/health`.
+
+- Vérification de santé : `GET http://localhost:3000/health` ou `GET http://localhost:3000/api/v1/health`
+- Documentation OpenAPI : `http://localhost:3000/api/docs` (spec JSON : `/api/docs.json`)
 
 ## Scripts disponibles
 
