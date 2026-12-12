@@ -2,24 +2,26 @@
 
 FROM node:24-alpine AS builder
 WORKDIR /app
+RUN corepack enable
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 COPY prisma ./prisma
 COPY prisma.config.ts tsconfig.json tsconfig.build.json ./
 COPY src ./src
 
-RUN npm run db:generate && npm run build
+RUN pnpm run db:generate && pnpm run build
 
 FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+RUN corepack enable
 
 RUN addgroup -S vision360 && adduser -S vision360 -G vision360
 
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --prod --frozen-lockfile && pnpm store prune
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
