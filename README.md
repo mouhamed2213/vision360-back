@@ -7,13 +7,14 @@ API e-commerce multi-secteurs (vendeur unique) conçue pour le Sénégal : monta
 ## Prérequis
 
 - Node.js **>= 22** (CI testée sur Node 24)
+- **pnpm** (`corepack enable` ou `pnpm@12`)
 - Docker & Docker Compose (PostgreSQL 16 local)
 
 ## Installation et démarrage en local (pas à pas)
 
 ```bash
 # 1. Installer les dépendances
-npm ci
+pnpm install
 
 # 2. Copier et adapter la configuration locale
 cp .env.example .env
@@ -22,16 +23,16 @@ cp .env.example .env
 docker compose up -d
 
 # 4. Générer le client Prisma et appliquer les migrations
-npm run db:generate
-npm run db:migrate:deploy
+pnpm run db:generate
+pnpm run db:migrate:deploy
 
 # 5. Exécuter le seed initial (4 secteurs, 12 catégories, zone Dakar, compte SUPER_ADMIN)
 SEED_ADMIN_EMAIL=admin@vision360.sn \
 SEED_ADMIN_PASSWORD='AdminVision360!2026' \
-npm run db:seed
+pnpm run db:seed
 
 # 6. Lancer l'API en mode développement (logs colorés via pino-pretty)
-npm run dev
+pnpm dev
 ```
 
 L'API écoute par défaut sur `http://localhost:3000` :
@@ -42,17 +43,18 @@ L'API écoute par défaut sur `http://localhost:3000` :
 
 ## Commandes utiles
 
-| Commande                    | Rôle                                                         |
-| --------------------------- | ------------------------------------------------------------ |
-| `npm run dev`               | Démarre le serveur en watch mode (`tsx`) avec logs colorés   |
-| `npm run lint`              | Vérifie ESLint (strict TypeScript)                           |
-| `npm run format:check`      | Vérifie le formatage Prettier                                |
-| `npm run typecheck`         | Vérifie les types TypeScript (`tsc --noEmit`)                |
-| `npm test`                  | Exécute la suite Vitest (unitaires + intégration PostgreSQL) |
-| `npm run build`             | Compile TypeScript vers `dist/`                              |
-| `npm run db:generate`       | Génère le client Prisma (`src/generated/prisma`)             |
-| `npm run db:migrate:deploy` | Applique les migrations SQL versionnées (CI et production)   |
-| `npm run db:seed`           | Exécute le seed idempotent                                   |
+| Commande                     | Rôle                                                         |
+| ---------------------------- | ------------------------------------------------------------ |
+| `pnpm dev`                   | Démarre le serveur en watch mode (`tsx`) avec logs colorés   |
+| `pnpm run lint`              | Vérifie ESLint (strict TypeScript)                           |
+| `pnpm run format:check`      | Vérifie le formatage Prettier                                |
+| `pnpm run typecheck`         | Vérifie les types TypeScript (`tsc --noEmit`)                |
+| `pnpm test`                  | Exécute la suite Vitest (unitaires + intégration PostgreSQL) |
+| `pnpm run build`             | Compile TypeScript vers `dist/`                              |
+| `pnpm run db:generate`       | Génère le client Prisma (`src/generated/prisma`)             |
+| `pnpm run db:migrate:deploy` | Applique les migrations SQL versionnées (CI et production)   |
+| `pnpm run db:seed`           | Exécute le seed idempotent                                   |
+| `pnpm run docs:openapi`      | Exporte `docs/openapi.json`                                  |
 
 ### Exécuter les tests en local
 
