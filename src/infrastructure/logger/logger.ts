@@ -28,6 +28,7 @@ export function createLogger(
             target: 'pino-pretty',
             options: {
               colorize: true,
+              colorizeObjects: true,
               translateTime: 'SYS:HH:MM:ss',
               ignore: 'pid,hostname',
             },
