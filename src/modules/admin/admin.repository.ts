@@ -173,4 +173,154 @@ export class AdminRepository {
     ]);
     return { totalUsers, activeUsers };
   }
+
+  async getSalesLast7Days(db?: DbClient) {
+    const client = this.resolveDb(db);
+    const now = new Date();
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - 6);
+
+    const orders = await client.order.findMany({
+      where: {
+        createdAt: { gte: start },
+        status: { notIn: [OrderStatus.CANCELLED, OrderStatus.EXPIRED] },
+      },
+      select: { createdAt: true, totalXof: true },
+    });
+
+    const dayLabels = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+    const buckets: Array<{ date: string; label: string; revenueXof: number; ordersCount: number }> =
+      [];
+
+    for (let i = 0; i < 7; i += 1) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const isoDate = d.toISOString().slice(0, 10);
+      buckets.push({
+        date: isoDate,
+        label: dayLabels[d.getDay()] ?? isoDate,
+        revenueXof: 0,
+        ordersCount: 0,
+      });
+    }
+
+    const byDate = new Map(buckets.map((b) => [b.date, b]));
+    for (const order of orders) {
+      const key = order.createdAt.toISOString().slice(0, 10);
+      const bucket = byDate.get(key);
+      if (bucket) {
+        bucket.revenueXof += order.totalXof;
+        bucket.ordersCount += 1;
+      }
+    }
+
+    return buckets;
+  }
+
+  async getSalesBySector(db?: DbClient) {
+    const client = this.resolveDb(db);
+    const items = await client.orderItem.findMany({
+      where: {
+        order: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.EXPIRED] },
+        },
+      },
+      select: {
+        lineTotalXof: true,
+        quantity: true,
+        variant: {
+          select: {
+            product: {
+              select: {
+                category: {
+                  select: {
+                    sector: { select: { name: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      take: 500,
+    });
+
+    const map = new Map<string, { sectorName: string; revenueXof: number; unitsSold: number }>();
+    for (const item of items) {
+      const sectorName = item.variant.product.category.sector.name;
+      const entry = map.get(sectorName) ?? { sectorName, revenueXof: 0, unitsSold: 0 };
+      entry.revenueXof += item.lineTotalXof;
+      entry.unitsSold += item.quantity;
+      map.set(sectorName, entry);
+    }
+
+    return Array.from(map.values())
+      .sort((a, b) => b.revenueXof - a.revenueXof)
+      .slice(0, 5);
+  }
+
+  async getTopProducts(db?: DbClient) {
+    const client = this.resolveDb(db);
+    const grouped = await client.orderItem.groupBy({
+      by: ['productName'],
+      where: {
+        order: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.EXPIRED] },
+        },
+      },
+      _sum: { quantity: true, lineTotalXof: true },
+      orderBy: { _sum: { lineTotalXof: 'desc' } },
+      take: 5,
+    });
+
+    return grouped.map((row) => ({
+      productName: row.productName,
+      unitsSold: row._sum.quantity ?? 0,
+      revenueXof: row._sum.lineTotalXof ?? 0,
+    }));
+  }
+
+  async getRecentOrders(db?: DbClient) {
+    const client = this.resolveDb(db);
+    return client.order.findMany({
+      select: {
+        id: true,
+        reference: true,
+        contactName: true,
+        status: true,
+        totalXof: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+    });
+  }
+
+  async getLowStockItems(db?: DbClient) {
+    const client = this.resolveDb(db);
+    const items = await client.stockItem.findMany({
+      where: { onHand: { lte: 5 } },
+      include: {
+        variant: {
+          select: {
+            sku: true,
+            label: true,
+            product: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: { onHand: 'asc' },
+      take: 5,
+    });
+
+    return items.map((item) => ({
+      variantId: item.variantId,
+      sku: item.variant.sku,
+      label: item.variant.label,
+      productName: item.variant.product.name,
+      onHand: item.onHand,
+      reserved: item.reserved,
+    }));
+  }
 }
