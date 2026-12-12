@@ -6,7 +6,9 @@ import { createEmailService } from './infrastructure/email/email.service.js';
 import { createLogger, resolveLogLevel } from './infrastructure/logger/logger.js';
 
 const env = loadEnv();
-const appLogger = createLogger(resolveLogLevel(env.NODE_ENV, env.LOG_LEVEL));
+const appLogger = createLogger(resolveLogLevel(env.NODE_ENV, env.LOG_LEVEL), {
+  pretty: env.NODE_ENV === 'development',
+});
 
 if (env.PAYMENT_MODE === 'mock') {
   appLogger.warn(
