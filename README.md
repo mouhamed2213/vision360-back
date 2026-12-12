@@ -77,6 +77,15 @@ Architecture en couches strictes par module métier (`src/modules/<domaine>/`) :
 - `*.repository.ts` : seul point d'accès Prisma / SQL atomique.
 - `src/infrastructure/` : PostgreSQL (`@prisma/adapter-pg`), Pino, Resend, Cloudinary, `PaymentProvider` / `MockPaymentProvider`.
 
+## Documentation & spécifications
+
+| Document                                                                   | Contenu                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [docs/SPECIFICATIONS.md](docs/SPECIFICATIONS.md)                           | Synthèse technique (architecture, schéma BDD, flux critiques, sécurité)  |
+| [docs/openapi.json](docs/openapi.json)                                     | Spécification OpenAPI 3.0.3 exportée (`npm run docs:openapi`)            |
+| [docs/DEPLOIEMENT-ET-EXPLOITATION.md](docs/DEPLOIEMENT-ET-EXPLOITATION.md) | Runbook Docker, Supabase (URL poolée + directe), migrations, sauvegardes |
+| [docs/specs/](docs/specs/)                                                 | Cahier des charges, règles métier, architecture, API, sécurité et ADR    |
+
 ## Déploiement (Docker + Supabase)
 
 Voir le runbook complet dans [docs/DEPLOIEMENT-ET-EXPLOITATION.md](docs/DEPLOIEMENT-ET-EXPLOITATION.md) couvrant :
