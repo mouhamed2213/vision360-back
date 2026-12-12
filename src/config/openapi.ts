@@ -466,6 +466,30 @@ export const openApiSpec = {
         responses: { '200': { description: 'Paiement COD encaissé' } },
       },
     },
+    '/api/v1/admin/users': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Lister les utilisateurs (paginé, recherche, filtres rôle/statut — SUPER_ADMIN)',
+        responses: { '200': { description: 'Liste des utilisateurs' } },
+      },
+    },
+    '/api/v1/admin/users/{id}': {
+      patch: {
+        tags: ['Administration'],
+        summary: 'Modifier le rôle ou le statut actif d’un utilisateur (SUPER_ADMIN)',
+        responses: { '200': { description: 'Utilisateur mis à jour' } },
+      },
+    },
+    '/api/v1/admin/dashboard': {
+      get: {
+        tags: ['Administration'],
+        summary: 'Indicateurs clés filtrés selon les permissions du rôle connecté',
+        responses: {
+          '200': { description: 'Statistiques autorisées' },
+          '403': { description: 'Accès refusé' },
+        },
+      },
+    },
     '/api/v1/me': {
       get: {
         tags: ['Authentification'],
