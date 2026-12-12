@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:demo": "tsx prisma/seed-demo.ts",
     "docs:openapi": "tsx scripts/export-openapi.ts"
   },
   "dependencies": {

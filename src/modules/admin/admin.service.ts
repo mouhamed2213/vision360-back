@@ -103,11 +103,26 @@ export class AdminService {
       throw AppError.forbidden('Accès refusé au tableau de bord.');
     }
 
-    const [catalog, logistics, finance, users] = await Promise.all([
+    const [
+      catalog,
+      logistics,
+      finance,
+      users,
+      salesLast7Days,
+      salesBySector,
+      topProducts,
+      recentOrders,
+      lowStockItems,
+    ] = await Promise.all([
       canCatalog ? this.adminRepo.getCatalogStats() : Promise.resolve(undefined),
       canLogistics ? this.adminRepo.getLogisticsStats() : Promise.resolve(undefined),
       canFinance ? this.adminRepo.getFinanceStats() : Promise.resolve(undefined),
       canFull ? this.adminRepo.getUsersStats() : Promise.resolve(undefined),
+      canFinance ? this.adminRepo.getSalesLast7Days() : Promise.resolve(undefined),
+      canFinance || canCatalog ? this.adminRepo.getSalesBySector() : Promise.resolve(undefined),
+      canFinance || canCatalog ? this.adminRepo.getTopProducts() : Promise.resolve(undefined),
+      canLogistics || canFinance ? this.adminRepo.getRecentOrders() : Promise.resolve(undefined),
+      canCatalog || canLogistics ? this.adminRepo.getLowStockItems() : Promise.resolve(undefined),
     ]);
 
     return {
@@ -116,6 +131,11 @@ export class AdminService {
       ...(logistics ? { logistics } : {}),
       ...(finance ? { finance } : {}),
       ...(users ? { users } : {}),
+      ...(salesLast7Days ? { salesLast7Days } : {}),
+      ...(salesBySector ? { salesBySector } : {}),
+      ...(topProducts ? { topProducts } : {}),
+      ...(recentOrders ? { recentOrders } : {}),
+      ...(lowStockItems ? { lowStockItems } : {}),
     };
   }
 }

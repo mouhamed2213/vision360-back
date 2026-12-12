@@ -43,18 +43,19 @@ L'API écoute par défaut sur `http://localhost:3000` :
 
 ## Commandes utiles
 
-| Commande                     | Rôle                                                         |
-| ---------------------------- | ------------------------------------------------------------ |
-| `pnpm dev`                   | Démarre le serveur en watch mode (`tsx`) avec logs colorés   |
-| `pnpm run lint`              | Vérifie ESLint (strict TypeScript)                           |
-| `pnpm run format:check`      | Vérifie le formatage Prettier                                |
-| `pnpm run typecheck`         | Vérifie les types TypeScript (`tsc --noEmit`)                |
-| `pnpm test`                  | Exécute la suite Vitest (unitaires + intégration PostgreSQL) |
-| `pnpm run build`             | Compile TypeScript vers `dist/`                              |
-| `pnpm run db:generate`       | Génère le client Prisma (`src/generated/prisma`)             |
-| `pnpm run db:migrate:deploy` | Applique les migrations SQL versionnées (CI et production)   |
-| `pnpm run db:seed`           | Exécute le seed idempotent                                   |
-| `pnpm run docs:openapi`      | Exporte `docs/openapi.json`                                  |
+| Commande                     | Rôle                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm dev`                   | Démarre le serveur en watch mode (`tsx`) avec logs colorés                             |
+| `pnpm run lint`              | Vérifie ESLint (strict TypeScript)                                                     |
+| `pnpm run format:check`      | Vérifie le formatage Prettier                                                          |
+| `pnpm run typecheck`         | Vérifie les types TypeScript (`tsc --noEmit`)                                          |
+| `pnpm test`                  | Exécute la suite Vitest (unitaires + intégration PostgreSQL)                           |
+| `pnpm run build`             | Compile TypeScript vers `dist/`                                                        |
+| `pnpm run db:generate`       | Génère le client Prisma (`src/generated/prisma`)                                       |
+| `pnpm run db:migrate:deploy` | Applique les migrations SQL versionnées (CI et production)                             |
+| `pnpm run db:seed`           | Exécute le seed idempotent (secteurs, catégories, zone Dakar, admin)                   |
+| `pnpm run db:seed:demo`      | Remplit la BDD locale avec 12 produits de démo + attributs + photos (interdit en prod) |
+| `pnpm run docs:openapi`      | Exporte `docs/openapi.json`                                                            |
 
 ### Exécuter les tests en local
 
