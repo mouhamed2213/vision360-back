@@ -16,9 +16,24 @@ export function resolveLogLevel(
   return 'debug';
 }
 
-export function createLogger(level: LevelWithSilent = 'info'): Logger {
+export function createLogger(
+  level: LevelWithSilent = 'info',
+  options: { pretty?: boolean } = {},
+): Logger {
   return pino({
     level,
+    ...(options.pretty
+      ? {
+          transport: {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:HH:MM:ss',
+              ignore: 'pid,hostname',
+            },
+          },
+        }
+      : {}),
     redact: {
       paths: [
         'req.headers.authorization',
@@ -35,8 +50,9 @@ export function createLogger(level: LevelWithSilent = 'info'): Logger {
   });
 }
 
-export const logger = createLogger(
-  resolveLogLevel(
-    (process.env.NODE_ENV as 'development' | 'test' | 'production' | undefined) ?? 'development',
-  ),
-);
+const currentNodeEnv =
+  (process.env.NODE_ENV as 'development' | 'test' | 'production' | undefined) ?? 'development';
+
+export const logger = createLogger(resolveLogLevel(currentNodeEnv), {
+  pretty: currentNodeEnv === 'development',
+});
