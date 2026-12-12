@@ -18,6 +18,13 @@ import { AccountController } from './modules/account/account.controller.js';
 import { AccountRepository } from './modules/account/account.repository.js';
 import { createAccountRouter } from './modules/account/account.routes.js';
 import { AccountService } from './modules/account/account.service.js';
+import { AdminController } from './modules/admin/admin.controller.js';
+import { AdminRepository } from './modules/admin/admin.repository.js';
+import {
+  createAdminDashboardRouter,
+  createAdminUsersRouter,
+} from './modules/admin/admin.routes.js';
+import { AdminService } from './modules/admin/admin.service.js';
 import { AuditRepository } from './modules/audit/audit.repository.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthRepository } from './modules/auth/auth.repository.js';
@@ -314,6 +321,12 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   const accountService = new AccountService({ accountRepository, auditRepository });
   const accountController = new AccountController(accountService, cookieDomain);
   app.use('/api/v1/me', createAccountRouter(accountController, requireAuth));
+
+  const adminRepository = new AdminRepository(options.prisma);
+  const adminService = new AdminService({ adminRepository, auditRepository });
+  const adminController = new AdminController(adminService);
+  app.use('/api/v1/admin/users', createAdminUsersRouter(adminController, requireAuth));
+  app.use('/api/v1/admin/dashboard', createAdminDashboardRouter(adminController, requireAuth));
   app.get('/sitemap.xml', productsController.sitemapXml);
   app.get('/api/v1/sitemap.xml', productsController.sitemapXml);
   app.get('/robots.txt', productsController.robotsTxt);
